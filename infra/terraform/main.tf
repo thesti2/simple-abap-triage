@@ -9,13 +9,28 @@ locals {
     "iamcredentials.googleapis.com",
   ]
 
+  # Jira ticketing (docs/features/ticketing-jira.md) is on when jira_base_url is set.
+  jira_enabled = var.jira_base_url != ""
+
   # Secrets whose values are added by hand (kept out of Terraform state).
-  manual_secrets = {
-    OPENROUTER_API_KEY   = "openrouter-api-key"
-    LANGSMITH_API_KEY    = "langsmith-api-key"
-    SLACK_BOT_TOKEN      = "slack-bot-token"
-    SLACK_SIGNING_SECRET = "slack-signing-secret"
-  }
+  manual_secrets = merge(
+    {
+      OPENROUTER_API_KEY   = "openrouter-api-key"
+      LANGSMITH_API_KEY    = "langsmith-api-key"
+      SLACK_BOT_TOKEN      = "slack-bot-token"
+      SLACK_SIGNING_SECRET = "slack-signing-secret"
+    },
+    local.jira_enabled ? { JIRA_API_TOKEN = "jira-api-token" } : {},
+  )
+
+  # Plain (non-secret) Jira settings for Cloud Run.
+  jira_env = local.jira_enabled ? {
+    JIRA_BASE_URL    = var.jira_base_url
+    JIRA_EMAIL       = var.jira_email
+    JIRA_PROJECT_KEY = var.jira_project_key
+    JIRA_ISSUE_TYPE  = var.jira_issue_type
+    JIRA_STATUS_MAP  = var.jira_status_map
+  } : {}
 }
 
 # ---------------------------------------------------------------- APIs
@@ -257,6 +272,14 @@ resource "google_cloud_run_v2_service" "app" {
       env {
         name  = "DB_SOCKET"
         value = "/cloudsql/${google_sql_database_instance.pg.connection_name}"
+      }
+
+      dynamic "env" {
+        for_each = local.jira_env
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
 
       dynamic "env" {

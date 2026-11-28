@@ -26,8 +26,9 @@ from app.fix.adt import AdtGateway
 from app.fix.evidence import EVIDENCE_CLASS, Evidence, parse_unit_output, render_test_include
 from app.fix.fix_agent import FixSession, run_fix_agent
 from app.fix.release import prepare_include, release_transport
-from app.fix.report import FixReport, build_report, unified_diff
+from app.fix.report import FixReport, build_report, html_to_pdf, unified_diff
 from app.status import Status
+from app.ticket.sync import TicketSync, ticket_sync_from_settings
 
 log = logging.getLogger("fix_worker")
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +46,13 @@ def mask_system_ids(text: str, system: str, client: str) -> str:
     return re.sub(rf"\b{re.escape(system)}-(?=\d{{3}}-)", "XYZ-", text)  # same system, other client
 
 
+def rca_ticket_comment(transport: str, rca: FixReport, atc_summary: str) -> str:
+    """RCA for the ticket (Jira wiki markup). Names only the root TR, like the chat."""
+    return (f"*Fix ready for review* - TR {transport} (not released). Test document attached.\n"
+            f"*Root cause:* {rca.root_cause}\n*Change:* {rca.change_summary}\n*Test:* {rca.test_summary}\n"
+            f"*Please check:* {rca.risk_notes}\n*ATC:* {atc_summary}")
+
+
 def root_tr_messages(messages: list[str], root_tr: str) -> list[str]:
     """Release messages for the chat: drop those naming another TR (the request's tasks), keep the rest."""
     return [m for m in messages if all(tr == root_tr for tr in _TR_RE.findall(m))]
@@ -54,8 +62,11 @@ class FixWorker:
     def __init__(self, repo: Repository, adt: AdtGateway, llm: BaseChatModel, chat: ChatClient,
                  report_dir: Path = REPORT_DIR, abap_copy_dir: Path | None = ROOT / "ABAP",
                  activation_wait_s: float = 45, stale_retries: int = 3, max_attempts: int = 2,
-                 uat_sid: str = "", screens: Any = None) -> None:
+                 uat_sid: str = "", screens: Any = None, tickets: TicketSync | None = None,
+                 pdf_renderer: Any = html_to_pdf) -> None:
         self.repo, self.adt, self.llm, self.chat = repo, adt, llm, chat
+        self.pdf_renderer = pdf_renderer  # async (html, pdf) -> pdf; None = share the HTML
+        self.tickets = tickets  # Jira: files + RCA on the alert's ticket (status comments come from the listener)
         self.screens = screens  # WebGuiCapture (or any object with async capture_run); None -> text images
         self.uat_sid = uat_sid
         self.report_dir, self.abap_copy_dir = report_dir, abap_copy_dir
@@ -122,6 +133,16 @@ class FixWorker:
             return previous
         return await self.adt.create_transport(program, f"Triage fix {program} ({alert_id[-20:]})")
 
+    async def render_pdf(self, html_path: Path) -> Path | None:
+        """Test document as PDF; None (-> the HTML is shared instead) if printing fails or is switched off."""
+        if self.pdf_renderer is None:
+            return None
+        try:
+            return await self.pdf_renderer(html_path, html_path.with_suffix(".pdf"))
+        except Exception:  # noqa: BLE001 - never lose a fix over the document format
+            log.exception("PDF printing failed - sharing the HTML test document instead")
+            return None
+
     def write_rca(self, alert: dict[str, Any], before: Evidence, after: Evidence, diff: str, notes: str) -> FixReport:
         prompt = (f"Alert: {json.dumps({k: alert.get(k) for k in ('alert_id', 'program', 'variant', 'runtime_error', 'error_message', 'root_cause')})}\n"
                   f"Before fix: status {before.label}, dump {before.dump}, job log {before.joblog}\n"
@@ -186,12 +207,16 @@ class FixWorker:
             rca = self.write_rca(a.to_dict(), before, after, diff, notes)
             files = build_report(self.report_dir, a.to_dict(), before, after, diff, rca, transport, atc_summary, notes,
                                  before_screen=before_screen, after_screen=after_screen)
+            files.pdf = await self.render_pdf(files.html)
             self._copy_source(program, source_after, p.get("system") or a.system or "", p.get("client") or "")
 
             if (ref := self._ref(a)) is not None:
                 for f, title in ((files.before_png, "Before fix"), (files.after_png, "After fix"),
-                                 (files.html, "Fix test document")):
+                                 (files.document, "Fix test document")):
                     self.chat.upload_file(ref, f, title)
+            if self.tickets is not None and (key := getattr(a, "ticket_key", None)):
+                for f in (files.before_png, files.after_png, files.document):
+                    self.tickets.attach(key, f)
 
             if not after.ok:
                 raise RuntimeError(f"after the change the job still ends {after.label} "
@@ -203,6 +228,8 @@ class FixWorker:
                     f"*Root cause:* {rca.root_cause}\n*Change:* {rca.change_summary}\n*Test:* {rca.test_summary}\n"
                     f"*Please check:* {rca.risk_notes}\nATC: {atc_summary}")
             self._say(a, text, approval_blocks(alert_id, text))
+            if self.tickets is not None:
+                self.tickets.comment(getattr(a, "ticket_key", None), rca_ticket_comment(transport, rca, atc_summary))
             return Status.FIX_READY
         except Exception as e:  # noqa: BLE001 - report every failure in the thread
             log.exception("fix failed for %s", alert_id)
@@ -284,8 +311,13 @@ def _build() -> FixWorker:
     else:
         repo = Repository(s.db_url)
         log.info("alert store: database (%s)", s.db_url.split(":", 1)[0])
-    return FixWorker(repo, adt, get_llm(s), SlackChatClient(s.slack_bot_token, s.slack_channel_id),
-                     uat_sid=s.sap_uat_sid, screens=screens)
+    tickets = ticket_sync_from_settings(s)
+    log.info("Jira ticketing: %s", "on" if tickets else "off - JIRA_* not set")
+    if tickets is not None and isinstance(repo, Repository):
+        # direct DB: this process sees the transitions. Via the worker API the backend's listener comments them.
+        repo.listeners.append(tickets.on_transition)
+    chat = SlackChatClient(s.slack_bot_token, s.slack_channel_id, ticket_base_url=s.jira_base_url if tickets else "")
+    return FixWorker(repo, adt, get_llm(s), chat, uat_sid=s.sap_uat_sid, screens=screens, tickets=tickets)
 
 
 if __name__ == "__main__":

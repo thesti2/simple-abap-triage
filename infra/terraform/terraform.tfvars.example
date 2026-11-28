@@ -8,3 +8,9 @@ langsmith_endpoint = "<LANGSMITH_ENDPOINT from .env>"
 enable_cloud_run = false
 paused              = false # true = stop Cloud SQL + no always-on Cloud Run (save cost)
 sql_instance_suffix = "v1"  # change after a destroy (deleted names are blocked ~1 week)
+# Jira ticketing (optional; empty jira_base_url = off). API token -> Secret Manager (README step 4).
+# jira_base_url    = "<JIRA_BASE_URL>"
+# jira_email       = "<JIRA_EMAIL>"
+# jira_project_key = "<JIRA_PROJECT_KEY>"
+# jira_issue_type  = "<JIRA_ISSUE_TYPE>"
+# jira_status_map  = "RELEASED=Resolved,CLOSED=Closed"

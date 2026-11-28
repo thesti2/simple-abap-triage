@@ -33,6 +33,11 @@ and corporate firewalls that block the Cloud SQL Auth Proxy port (3307) are no p
    gcloud secrets versions add abap-triage-slack-signing-secret --data-file=-
    ```
    Set `slack_channel_id` in `terraform.tfvars` (channel ID `C...` from Slack).
+   Optional Jira ticketing: set the `jira_*` variables in `terraform.tfvars`, `terraform apply` (creates the
+   secret), then add the API token:
+   ```
+   gcloud secrets versions add abap-triage-jira-api-token --data-file=-
+   ```
 5. Build the image with Cloud Build (no local Docker needed; uses `Dockerfile`, `.gcloudignore` keeps `.env` and
    local DBs out of the upload). From the repository root:
    ```

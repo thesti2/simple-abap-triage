@@ -77,10 +77,14 @@ def alert_blocks(a: dict[str, Any]) -> list[dict[str, Any]]:
                 ],
             }
         )
+    ticket = ""
+    if key := a.get("ticket_key"):
+        ticket = f" · ticket <{a['ticket_url']}|{key}>" if a.get("ticket_url") else f" · ticket `{key}`"
     blocks.append(
         {
             "type": "context",
-            "elements": [{"type": "mrkdwn", "text": f"Alert `{a['alert_id']}` · status *{a.get('status')}* · ask me in this thread: `@abap-triage …`"}],
+            "elements": [{"type": "mrkdwn", "text": f"Alert `{a['alert_id']}` · status *{a.get('status')}*{ticket} · "
+                                                    "ask me in this thread: `@abap-triage …`"}],
         }
     )
     return blocks

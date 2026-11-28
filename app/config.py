@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     slack_app_token: str = ""  # xapp-..., Socket Mode only
     slack_mode: str = "socket"  # "socket" (local dev) | "http" (Cloud Run) | "off"
 
+    # Jira Service Management ticketing (docs/features/ticketing-jira.md); any empty -> ticketing off
+    jira_base_url: str = ""  # https://<site>.atlassian.net
+    jira_email: str = ""
+    jira_api_token: str = ""
+    jira_project_key: str = ""
+    jira_issue_type: str = ""
+    jira_status_map: str = ""  # optional, e.g. RELEASED=Resolved,CLOSED=Closed
+
     # SAP (only shown in messages)
     sap_uat_sid: str = ""
 

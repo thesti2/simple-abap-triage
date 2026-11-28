@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any, Iterator
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine, select
+from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine, inspect,
+                        select, text)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from app.status import Status, check_transition
+
+log = logging.getLogger(__name__)
 
 
 def _now() -> datetime:
@@ -52,6 +57,9 @@ class Alert(Base):
     chat_channel: Mapped[str | None] = mapped_column(String(50), nullable=True)
     chat_thread: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
+    # ticket (Jira issue key; docs/features/ticketing-jira.md)
+    ticket_key: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
     # fix (Phase 3.4/3.5)
     fix_tr: Mapped[str | None] = mapped_column(String(20), nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
@@ -91,6 +99,18 @@ class Repository:
         self.engine = create_engine(database_url, **kwargs)
         self._session = sessionmaker(self.engine, expire_on_commit=False)
         Base.metadata.create_all(self.engine)
+        self._add_missing_columns()
+        # called after each committed transition: fn(alert_dict, from_status, to_status, actor, note)
+        self.listeners: list[Callable[[dict[str, Any], str | None, str, str, str], None]] = []
+
+    def _add_missing_columns(self) -> None:
+        """create_all does not alter existing tables: add nullable columns introduced later (e.g. ticket_key)."""
+        existing = {c["name"] for c in inspect(self.engine).get_columns(Alert.__tablename__)}
+        with self.engine.begin() as conn:
+            for col in Alert.__table__.columns:
+                if col.name not in existing and col.nullable:
+                    ddl = col.type.compile(dialect=self.engine.dialect)
+                    conn.execute(text(f"ALTER TABLE {Alert.__tablename__} ADD COLUMN {col.name} {ddl}"))
 
     @contextmanager
     def session(self) -> Iterator[Any]:
@@ -161,8 +181,15 @@ class Repository:
             if alert is None:
                 raise AlertNotFound(alert_id)
             check_transition(alert.status, new_status)
-            s.add(AlertEvent(alert_id=alert_id, actor=actor, from_status=alert.status, to_status=new_status, note=note))
+            from_status = alert.status
+            s.add(AlertEvent(alert_id=alert_id, actor=actor, from_status=from_status, to_status=new_status, note=note))
             alert.status = new_status
             for k, v in fields.items():
                 setattr(alert, k, v)
-            return alert
+        data = alert.to_dict()
+        for listener in self.listeners:  # after commit; a listener error never undoes the transition
+            try:
+                listener(data, from_status, str(new_status), actor, note)
+            except Exception:  # noqa: BLE001
+                log.exception("transition listener failed for %s", alert_id)
+        return alert

@@ -121,9 +121,15 @@ def fix_alert(repo):
     return aid
 
 
-def _worker(repo, chat, adt, model, tmp_path, max_attempts=1):
+async def fake_pdf(html_path, pdf_path):
+    """Stands in for Chromium in unit tests (real printing: test_html_to_pdf_real)."""
+    pdf_path.write_bytes(b"%PDF-1.7 fake")
+    return pdf_path
+
+
+def _worker(repo, chat, adt, model, tmp_path, max_attempts=1, pdf_renderer=fake_pdf):
     return FixWorker(repo, adt, model, chat, report_dir=tmp_path / "reports", abap_copy_dir=None,
-                     activation_wait_s=0, stale_retries=1, max_attempts=max_attempts)
+                     activation_wait_s=0, stale_retries=1, max_attempts=max_attempts, pdf_renderer=pdf_renderer)
 
 
 # ---------------------------------------------------------------- evidence
@@ -205,10 +211,37 @@ def test_worker_happy_path(repo, chat, fix_alert, tmp_path):
     a = repo.get(fix_alert)
     assert a.status == "FIX_READY" and a.fix_tr == "XYZK900001"          # object was locked -> that TR
     assert [t for _, t in chat.files] == ["Before fix", "After fix", "Fix test document"]
+    assert str(chat.uploaded["Fix test document"]).endswith("_fix_report.pdf")  # the PDF is shared, not the HTML
     assert "Fix ready for review" in chat.replies[-1][1]
     html = next((tmp_path / "reports").glob("*_fix_report.html")).read_text(encoding="utf-8")
     assert "PASSED: before = CANCELLED, after = FINISHED" in html and "+  IF p_qty = 0" in html
     assert [e.to_status for e in repo.history(fix_alert)][-2:] == ["FIX_IN_PROGRESS", "FIX_READY"]
+
+
+def test_pdf_failure_shares_html(repo, chat, fix_alert, tmp_path):
+    async def broken(html_path, pdf_path):
+        raise RuntimeError("chromium not installed")
+
+    assert asyncio.run(_worker(repo, chat, FakeAdt(), _fix_script(), tmp_path, pdf_renderer=broken)
+                       .process(fix_alert)) == "FIX_READY"
+    assert str(chat.uploaded["Fix test document"]).endswith("_fix_report.html")
+
+
+def test_html_to_pdf_real(tmp_path):
+    """Prints a real PDF with Chromium (skipped where Playwright's browser is not installed)."""
+    from app.fix.report import html_to_pdf
+
+    src = tmp_path / "r.html"
+    src.write_text("<html><body><h1>Fix test document</h1><pre>" + "x" * 400 + "</pre></body></html>",
+                   encoding="utf-8")
+    try:
+        out = asyncio.run(html_to_pdf(src, tmp_path / "r.pdf"))
+    except Exception as e:  # noqa: BLE001
+        if "Executable doesn't exist" in str(e) or "playwright install" in str(e):
+            pytest.skip("Playwright Chromium not installed")
+        raise
+    data = out.read_bytes()
+    assert data.startswith(b"%PDF-") and len(data) > 1000
 
 
 class _FakeScreens:
