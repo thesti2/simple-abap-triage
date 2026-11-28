@@ -171,6 +171,7 @@ app/
   db.py, status.py    persistence and status lifecycle
 infra/terraform/      GCP infrastructure (Cloud Run, Cloud SQL, Secret Manager, Artifact Registry)
 docs/                 xMatters payload contract, Slack setup + app manifest, runbook
+  features/           feature specs (one file per feature; start from _TEMPLATE.md)
 scripts/              smoke tests (OpenRouter, ADT MCP), send a test alert
 tests/                unit tests (offline) and live tests (-m live)
 ```
@@ -206,3 +207,7 @@ More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/
 | – | Open | SM36 schedule of the job monitor; LangSmith trace check; release-failure path live; ST22 screenshot inside a full fix run |
 
 Details and checklists: [`PLAN.md`](PLAN.md).
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).

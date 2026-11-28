@@ -1,53 +1,48 @@
-# Instruction
-We are building a Triage system, following is the flow:
-1. SAP program will send ABAP dump informaton to xMatters
-2. xMatters will trigger AI (please suggest on how to trigger AI, is it via FastAPI backend)
-3. AI will check based on the information received, whether the error should be handled by Developer (program bug), Functional (data issue) or Basis (system/resource or connection issue) and also will propose on how to fix. This information will be sent to google chat/slack (if possible).
-4. User will be able to interact with the AI via google chat/slack (in a special chat space). User may trigger another sub-agent to fix the issue (in case of Developer or program bug that needs fixing).
-5. If a program bug needs fixing, Agent will need to be given the program name and variant on how to simulate the issue. Agent will use the SAP adt MCP server to connect to the system and do the program update.
-6. Afthe the program has been updated, the agent will need to provide a test document result to show before and after update with screenshot and provide RCA what the root cause is and what is changed.
-7. User will be able to verify the result and give approval if the program's TR can be released and move to UAT environment
+# AGENTS.md
 
-*IMPORTANT*: Keep it simple, we start building from a simple MVP that can do the core functionality
+Standing instructions for any agent working in this repository. Keep this file short: only rules that
+apply to every task. Feature requirements go in `docs/features/`, never here.
 
-# Technology Stack
-1. Source system is SAP
-2. Incident management / Alert system is xMatters
-3. Agent AI can be hosted in GCP (with FastAPI)
-4. User and AI interaction is via google chat/slack
-5. Langsmith is used for observability
+## Project
+ABAP dump triage: SAP sends dump / cancelled-job information to xMatters → xMatters calls the FastAPI
+backend → a LangGraph pipeline stores the alert, classifies it (Developer / Functional / Basis) with RCA and
+a fix proposal, and posts it to Slack → users chat with the agent per alert thread, can start a fix
+sub-agent (SAP ADT MCP) that delivers an RCA + before/after test document → after user approval the agent
+releases the TR for the move to UAT.
 
+Overview and layout: [`README.md`](README.md). Phases, checklists, decisions: [`PLAN.md`](PLAN.md).
 
-# Phase
-## Phase 1: Backend
-For each of this ABAP program requested, use the SAP adt tool to connect to the SAP development system and also build a copy of the program in 'ABAP' subfolder. 
-1. Build a ABAP program that is purposely has a bug based on certain input. This program will be the sample issue to be used to test this triage system. 
-2. Build a program that can be scheduled to read job failure (cancelled state) and collect the information (program name, run time, error message, etc) and send the information to xMatters
+## Technology stack
+- Source system: SAP ABAP (DEV), accessed by the agent through the SAP ADT MCP server
+- Alerting: xMatters (configured manually; we only provide the webhook URL)
+- Backend: Python 3.12, FastAPI, LangGraph (deterministic pipeline) + LangChain `create_agent` (chat, fix)
+- Chat: Slack (behind a `ChatClient` interface so Google Chat can be added later)
+- Hosting: GCP (Cloud Run, Cloud SQL, Secret Manager, Artifact Registry)
+- Observability: LangSmith
 
-## Phase 2: google chat/slack Integration
-Provide to todo list on how to enable google chat/slack integration to enable the FastAPI framework to forward and receive messages from google chat/slack.
+## Standing rules
+1. **Keep it simple.** Build the smallest thing that delivers the core function; extend later.
+2. **No private information in markdown files** (README, PLAN, docs, feature specs): no TR numbers, GCP project
+   id, SAP system id / client / user, package, bucket names, URLs with keys. Use `<PLACEHOLDER>`s; real values
+   live only in git-ignored files (`.env`, `terraform.tfvars`, `backend.hcl`). Avoid them in committed code too.
+3. **Terraform for all GCP resources.** New APIs, IAM, buckets, Cloud Run settings go into `infra/terraform`,
+   not `gcloud` / Console (exceptions are listed in `PLAN.md` § Decisions).
+4. **ABAP objects:** create / change them in the SAP DEV system with the SAP ADT tools and keep a copy in
+   the `ABAP/` folder (abapGit-style file names) in sync with every change.
+5. **Sending to chat is deterministic.** Alert posting must not depend on an LLM decision; alerts are stored
+   in the persistent DB so the agent can refer to them later.
+6. **Approval and TR release are code, not AI decisions** (status rules in `app/actions.py` / `app/status.py`).
+7. **When releasing a TR, mention only the root TR** in the chat space.
+8. **Test every change.** Offline unit tests (`uv run pytest`) must pass; add tests for new behaviour and
+   update the feature's success checklist.
 
-## Phase 3: Agentic AI
-Agentic AI will be created with LangGraph and FastAPI. Sending to google chat/slack should be deterministic, the alert information should be stored in a persistent database where the AI agent can refer when the user is asking about the issue.
-1. Build LangGraph that will receive information from xMatters of the alert and send the alert to google chat/slack
-2. On top of the alert information, please add information which system should be handling the issue (Functional, Developer, Basis), root cause analysis and also recommendation on how to fix
-3. User will be able to chat with the agent regarding the alert ID, user will be able to decide to fix the program (if development issue) which is triggered via google chat/slack
-4. For fixing the issue, send this task to a sub-agent that will use the SAP ADT tool and it will notify to google chat/slack as well when the job is done, together with the RCA and test result document. Update the status of the issue in the persistent db.
-5. User will be able to review, and confirm if the fix is complete and Agent would be able to release the TR to move the changes to the next environment
+## Working on a feature
+- Each feature has a spec in [`docs/features/`](docs/features/); copy
+  [`_TEMPLATE.md`](docs/features/_TEMPLATE.md) to start a new one. Read the relevant spec before working on
+  a feature, and tick its checklist when done.
+- If a request is not covered by a spec, ask whether to write one first (small changes can skip this).
+- Rough ideas that are not decided yet: `TBD.md` (backlog, not instructions).
 
-Let me know as well, based on the description above, if we require a langgraph or a langchain create_agent would be suffice
-
-# Information
-1. xMatters configuration will be done manaully and seperately, we will inform the webhook url to be used in xMatters
-
-# TODO
-Review the task and make a plan (PLAN.md) based on the phases and make a checklist of the success condition on each phases. For each phases, do a thorough testing to ensure the functionality
-
-
-# UPDATE
-1. Terraform is expected to be used to build or activate services in GCP
-2. Do not store private information (TR number, GCP project id, etc) in any of the markdown file (README, etc)
-
-
-# Improvements
-1. When releasing the TR, please mention only the root TR in the chat space
+| Spec | Status |
+|---|---|
+| [`mvp-triage.md`](docs/features/mvp-triage.md) – original MVP brief (Phases 1–3) | done |
