@@ -173,7 +173,7 @@ app/
   actions.py          fix / approve / reject rules (shared by buttons and chat)
   db.py, status.py    persistence and status lifecycle
 infra/terraform/      GCP infrastructure (Cloud Run, Cloud SQL, Secret Manager, Artifact Registry)
-docs/                 xMatters payload contract, Slack setup + app manifest, runbook
+docs/                 xMatters payload contract, Slack + Jira setup, app manifest, runbook
   features/           feature specs (one file per feature; start from _TEMPLATE.md)
 scripts/              smoke tests (OpenRouter, ADT MCP), send a test alert
 tests/                unit tests (offline) and live tests (-m live)

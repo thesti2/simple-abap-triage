@@ -29,7 +29,7 @@ mentioning `@abap-triage` in an alert thread, e.g. "what is the root cause?", "s
 fix?", "please fix it", "list open alerts" (outside a thread). Memory is per thread (`triage_chat.db`, git-ignored).
 
 ### Jira ticketing (optional)
-Fill the `JIRA_*` keys in `.env` (see `.env.example`; empty = off). Each new alert then creates a ticket in the Jira
+Fill the `JIRA_*` keys in `.env` ([`jira-setup.md`](jira-setup.md) explains where each value comes from; empty = off). Each new alert then creates a ticket in the Jira
 Service Management project. The Slack card links it, every status change adds a ticket comment (mapped ones also
 move the ticket, `JIRA_STATUS_MAP`), and the fix worker attaches the test document and the RCA. Check the
 connection with a throwaway ticket: `uv run pytest -m live tests/test_ticket.py -s`.

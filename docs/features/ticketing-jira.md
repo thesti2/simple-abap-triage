@@ -2,6 +2,7 @@
 
 - **Status:** in progress
 - **Owner:** triage team
+- **Setup:** [`../jira-setup.md`](../jira-setup.md) (where to get the `JIRA_*` values)
 - **Related:** `TBD.md` item 1 (traceability), [`ticketing-first.md`](ticketing-first.md) (later redesign),
   [`PLAN.md`](../../PLAN.md)
 
@@ -57,8 +58,10 @@ makes the incident traceable outside Slack.
 - [x] Fix worker attaches files and the RCA comment; release comment names only the root TR – unit test
 - [x] Ticketing off when not configured; existing DB gets `ticket_key` column – unit test
 - [x] `uv run pytest` passes (106 passed)
-- [ ] Live test against the Jira site: create, comment, transition, attach – `uv run pytest -m live`
-- [ ] End to end: `scripts/send_alert.py div0 --new-id` → ticket with triage text → fix → approve → release
-      shows on the ticket – manual
+- [x] Live test against the Jira site: create, comment, transition, attach – `uv run pytest -m live` (2026-11-28)
+- [x] End to end: `scripts/send_alert.py div0 --new-id` → ticket with triage text → fix → approve → release
+      shows on the ticket – manual (2026-11-28, local backend + worker: ticket created with triage text, card
+      linked, failed first attempt + retry commented, 3 attachments + RCA, approval, release; ticket ended in the
+      status mapped for RELEASED)
 - [ ] Terraform plan adds the Jira secret and env vars – `terraform plan` (`terraform validate` passes)
 - [x] Docs updated (README, runbook, `.env.example`); no private information in committed files
