@@ -1,4 +1,5 @@
-"""Test document: HTML report + before/after PNGs (real SAP screens via WebGUI, else rendered from the job output)."""
+"""Test document: PDF report (printed from an HTML layout) + before/after PNGs (real SAP screens via WebGUI, else
+rendered from the job output)."""
 
 from __future__ import annotations
 
@@ -25,9 +26,31 @@ class FixReport(BaseModel):
 
 @dataclass
 class ReportFiles:
-    html: Path
+    html: Path  # layout source; the PDF is printed from it
     before_png: Path
     after_png: Path
+    pdf: Path | None = None
+
+    @property
+    def document(self) -> Path:
+        """The test document to share: the PDF, or the HTML if PDF printing failed."""
+        return self.pdf or self.html
+
+
+async def html_to_pdf(html_path: Path, pdf_path: Path) -> Path:
+    """Print the HTML test document to an A4 PDF with headless Chromium (Playwright, already used for WebGUI)."""
+    from playwright.async_api import async_playwright
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.set_content(html_path.read_text(encoding="utf-8"), wait_until="load")
+            await page.pdf(path=str(pdf_path), format="A4", print_background=True,
+                           margin={"top": "14mm", "bottom": "14mm", "left": "12mm", "right": "12mm"})
+        finally:
+            await browser.close()
+    return pdf_path
 
 
 def unified_diff(name: str, before: str, after: str) -> str:
@@ -103,7 +126,9 @@ def build_report(out_dir: Path, alert: dict, before: Evidence, after: Evidence, 
 h1{{font-size:22px}} h2{{font-size:17px;border-bottom:1px solid #ddd;padding-bottom:4px;margin-top:28px}}
 table{{border-collapse:collapse}} td{{padding:3px 12px 3px 0;vertical-align:top}}
 img{{max-width:100%;border:1px solid #ccc}} pre{{background:#1e1e1e;color:#d4d4d4;padding:12px;overflow-x:auto;font-size:12.5px}}
-.add{{color:#6a9955}} .del{{color:#f48771}} .ok{{color:#0a7a3e;font-weight:600}} .bad{{color:#b3261e;font-weight:600}}</style></head><body>
+.add{{color:#6a9955}} .del{{color:#f48771}} .ok{{color:#0a7a3e;font-weight:600}} .bad{{color:#b3261e;font-weight:600}}
+@media print{{body{{max-width:none;margin:0;font-size:12px}} pre{{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10.5px}}
+h2{{break-after:avoid}} img,table,tr,.keep{{break-inside:avoid}}}}</style></head><body>
 <h1>Fix test document</h1>
 <table>
 <tr><td>Alert</td><td><code>{html.escape(alert['alert_id'])}</code></td></tr>
@@ -115,8 +140,8 @@ img{{max-width:100%;border:1px solid #ccc}} pre{{background:#1e1e1e;color:#d4d4d
 </table>
 <h2>Root cause analysis</h2><p>{html.escape(rca.root_cause)}</p>
 <h2>What was changed</h2><p>{html.escape(rca.change_summary)}</p>{diff_html(diff or '(no change)')}
-<h2>Test: before the fix</h2>{screen(before_screen, 'before')}{pre(chr(10).join(_console_lines(before)))}
-<h2>Test: after the fix</h2>{screen(after_screen, 'after')}{pre(chr(10).join(_console_lines(after)))}
+<div class="keep"><h2>Test: before the fix</h2>{screen(before_screen, 'before')}</div>{pre(chr(10).join(_console_lines(before)))}
+<div class="keep"><h2>Test: after the fix</h2>{screen(after_screen, 'after')}</div>{pre(chr(10).join(_console_lines(after)))}
 <p>{html.escape(rca.test_summary)}</p>
 <h2>Code quality (ATC)</h2><p>{html.escape(atc_summary)}</p>
 <h2>Reviewer notes</h2><p>{html.escape(rca.risk_notes)}</p>

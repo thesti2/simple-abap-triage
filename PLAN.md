@@ -275,7 +275,7 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
 - [x] Agent/LLM failure → deterministic status answer instead of silence.
 - [x] 3.4 fix worker built (`app/fix/`): ADT MCP gateway (Python → local Eclipse MCP, read-only smoke test OK),
       reproduce via ABAP Unit helper `ZCL_TRIAGE_EVIDENCE` (`$TMP`), guarded fix agent (only the alert's Z/Y program,
-      worker-chosen TR, ≤5 edits, activate only after clean check), source diff, ATC, LLM RCA, HTML report + PNG
+      worker-chosen TR, ≤5 edits, activate only after clean check), source diff, ATC, LLM RCA, PDF report (printed from HTML with Playwright; HTML fallback) + PNG
       before/after "screenshots"; 11 offline tests (happy path, no-repro, not activated, fix not helping, standard program).
 - [x] **Live (2026-11-19):** "Fix it" on `ZBUG_DIV0` → fix agent changed `ZTRIAGE_DEMO_BUG` in DEV (zero-quantity guard,
       warning message, no job cancel); before = `COMPUTE_INT_ZERODIVIDE` line 55, after = FINISHED; ATC 0 errors/0 warnings;

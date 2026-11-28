@@ -51,8 +51,8 @@ CLASS lcl_demo IMPLEMENTATION.
   METHOD calc_unit_price.
     DATA lv_unit_price TYPE i.
     WRITE: / 'Total amount:', p_total, / 'Quantity    :', p_qty.
+    " XYZ-100-ZTRIAGE_TEST_DIV0: avoid division by a zero quantity.
     IF p_qty = 0.
-      " Alert XYZ-100-ZTRIAGE_TEST_DIV0: avoid division by zero in background jobs.
       MESSAGE 'Quantity is zero; unit price was not calculated.' TYPE 'S' DISPLAY LIKE 'W'.
       RETURN.
     ENDIF.

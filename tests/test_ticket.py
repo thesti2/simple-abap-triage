@@ -50,6 +50,14 @@ def test_pipeline_creates_ticket_before_chat(repo, chat, classifier, jira, sync)
     assert chat.posted[0]["ticket_key"] == "TRI-1"  # the Slack card can link it
 
 
+def test_new_ticket_gets_status_mapped_for_triaged(repo, chat, classifier):
+    jira = FakeTicketClient(transitions={"Pending"})
+    tickets = TicketSync(jira, {"TRIAGED": "Pending"})
+    repo.listeners.append(tickets.on_transition)
+    run_pipeline(_services(repo, chat, classifier, tickets), load("div0"))
+    assert jira.moves == [("TRI-1", "Pending")] and jira.comments == []  # moved, but no comment for the creation
+
+
 def test_ticket_failure_still_posts_to_chat(repo, chat, classifier):
     tickets = TicketSync(FakeTicketClient(fail=True))
     repo.listeners.append(tickets.on_transition)
@@ -65,7 +73,9 @@ def test_pipeline_without_ticketing_is_unchanged(services, repo):
     assert "ticket_key" not in out and repo.get(p["alert_id"]).ticket_key is None
 
 
-def test_ticketing_off_when_not_configured():
+def test_ticketing_off_when_not_configured(monkeypatch):
+    for k in ("JIRA_BASE_URL", "JIRA_EMAIL", "JIRA_API_TOKEN", "JIRA_PROJECT_KEY", "JIRA_ISSUE_TYPE", "JIRA_STATUS_MAP"):
+        monkeypatch.delenv(k, raising=False)  # app.config exports .env into the environment
     assert ticket_sync_from_settings(Settings(_env_file=None)) is None
     on = Settings(_env_file=None, jira_base_url="https://x.example", jira_email="bot@x.example",
                   jira_api_token="t", jira_project_key="TRI", jira_issue_type="Task", jira_status_map="CLOSED=Done")
@@ -118,7 +128,8 @@ def test_worker_attaches_files_and_rca(repo, chat, jira, sync, fix_alert_with_ti
     w.tickets = sync
     assert asyncio.run(w.process(fix_alert_with_ticket)) == "FIX_READY"
     assert [k for k, _ in jira.attachments] == ["TRI-3"] * 3
-    assert any(n.endswith(".html") for _, n in jira.attachments)
+    assert any(n.endswith("_fix_report.pdf") for _, n in jira.attachments)
+    assert not any(n.endswith(".html") for _, n in jira.attachments)
     rca = jira.comments[-1][1]
     assert "Fix ready for review" in rca and "XYZK900001" in rca and "P_QTY = 0" in rca
     assert ("TRI-3", "Waiting for approval") in jira.moves

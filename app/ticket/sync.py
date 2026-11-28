@@ -29,11 +29,24 @@ class TicketSync:
         self.status_map = status_map or {}
 
     def create(self, alert: dict[str, Any]) -> str | None:
+        """Create the ticket and move it to the status mapped for the alert's current status (e.g. TRIAGED):
+        that transition happened before the ticket existed, so the listener could not do it."""
         try:
-            return self.client.create(alert)
+            key = self.client.create(alert)
         except Exception:  # noqa: BLE001
             log.exception("creating ticket for %s failed", alert.get("alert_id"))
             return None
+        self._move(key, str(alert.get("status") or ""))
+        return key
+
+    def _move(self, key: str, status: str) -> None:
+        if not (name := self.status_map.get(status)):
+            return
+        try:
+            if not self.client.transition(key, name):
+                log.warning("ticket %s: no transition '%s' available for status %s", key, name, status)
+        except Exception:  # noqa: BLE001
+            log.exception("transition of ticket %s to '%s' failed", key, name)
 
     def url(self, key: str) -> str:
         return self.client.url(key)
@@ -61,12 +74,7 @@ class TicketSync:
         if not key:
             return  # e.g. TRIAGED happens before the ticket is created
         self.comment(key, status_comment(from_status, to_status, actor, note))
-        if name := self.status_map.get(str(to_status)):
-            try:
-                if not self.client.transition(key, name):
-                    log.warning("ticket %s: no transition '%s' available for status %s", key, name, to_status)
-            except Exception:  # noqa: BLE001
-                log.exception("transition of ticket %s to '%s' failed", key, name)
+        self._move(key, str(to_status))
 
 
 def ticket_sync_from_settings(settings: Any) -> TicketSync | None:
