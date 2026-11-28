@@ -13,24 +13,31 @@ from app.chat.slack_blocks import alert_blocks, alert_fallback_text
 
 
 class SlackChatClient:
-    def __init__(self, bot_token: str, channel_id: str, client: WebClient | None = None) -> None:
+    def __init__(self, bot_token: str, channel_id: str, client: WebClient | None = None,
+                 ticket_base_url: str = "") -> None:
         if not channel_id:
             raise RuntimeError("SLACK_CHANNEL_ID is not set")
         self.client = client or WebClient(token=bot_token)
         self.channel = channel_id
+        self.ticket_base_url = ticket_base_url.rstrip("/")  # JIRA_BASE_URL: the card links the alert's ticket
+
+    def _card(self, alert: dict[str, Any]) -> list[dict[str, Any]]:
+        if self.ticket_base_url and alert.get("ticket_key"):
+            alert = {**alert, "ticket_url": f"{self.ticket_base_url}/browse/{alert['ticket_key']}"}
+        return alert_blocks(alert)
 
     def post_alert(self, alert: dict[str, Any]) -> ThreadRef:
         r = self.client.chat_postMessage(
             channel=self.channel,
             text=alert_fallback_text(alert),
-            blocks=alert_blocks(alert),
+            blocks=self._card(alert),
             unfurl_links=False,
         )
         return ThreadRef(r["channel"], r["ts"])
 
     def update_alert(self, ref: ThreadRef, alert: dict[str, Any]) -> None:
         """Refresh the parent card (e.g. after a status change)."""
-        self.client.chat_update(channel=ref.channel, ts=ref.thread, text=alert_fallback_text(alert), blocks=alert_blocks(alert))
+        self.client.chat_update(channel=ref.channel, ts=ref.thread, text=alert_fallback_text(alert), blocks=self._card(alert))
 
     def reply(self, ref: ThreadRef, text: str, blocks: list[dict[str, Any]] | None = None) -> None:
         self.client.chat_postMessage(channel=ref.channel, thread_ts=ref.thread, text=text, blocks=blocks, unfurl_links=False)

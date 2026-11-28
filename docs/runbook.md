@@ -28,6 +28,14 @@ Then in Slack: click **Fix it** on the Developer card (status -> `FIX_REQUESTED`
 mentioning `@abap-triage` in an alert thread, e.g. "what is the root cause?", "show the job log", "who requested the
 fix?", "please fix it", "list open alerts" (outside a thread). Memory is per thread (`triage_chat.db`, git-ignored).
 
+### Jira ticketing (optional)
+Fill the `JIRA_*` keys in `.env` (see `.env.example`; empty = off). Each new alert then creates a ticket in the Jira
+Service Management project. The Slack card links it, every status change adds a ticket comment (mapped ones also
+move the ticket, `JIRA_STATUS_MAP`), and the fix worker attaches the test document and the RCA. Check the
+connection with a throwaway ticket: `uv run pytest -m live tests/test_ticket.py -s`.
+
+
+
 ## Webhook contract
 `POST /webhooks/xmatters`, header `X-Triage-Token: <XMATTERS_WEBHOOK_TOKEN>`, body = `docs/xmatters-contract.md`.
 Responses: `202 accepted` (processed in background), `200 duplicate` (same `alert_id` already received),

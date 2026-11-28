@@ -24,6 +24,7 @@ from app.db import AlertNotFound, Repository
 from app.pipeline.alert_graph import build_alert_graph
 from app.pipeline.classifier import Classifier, LLMClassifier, rule_based
 from app.schemas import AlertPayload
+from app.ticket.sync import TicketSync, ticket_sync_from_settings
 from app.worker_api import router as worker_router
 
 log = logging.getLogger("abap_triage")
@@ -37,6 +38,7 @@ class Services:
     chat: ChatClient
     graph: Any
     slack_app: Any = None
+    tickets: TicketSync | None = None
 
 
 def default_services(settings: Settings) -> Services:
@@ -53,17 +55,25 @@ def default_services(settings: Settings) -> Services:
         log.warning("no LLM configured - using rule-based classification, no chat agent")
         classifier = lambda a: (rule_based(a), "rules")  # noqa: E731
 
+    tickets = ticket_sync_from_settings(settings)
+    if tickets is None:
+        log.warning("Jira not configured - ticketing off")
+    else:
+        repo.listeners.append(tickets.on_transition)
+
     slack_app = None
     if settings.slack_mode != "off" and settings.slack_bot_token and settings.slack_channel_id:
         from app.chat.slack import SlackChatClient
         from app.slack_app import build_slack_app
 
-        chat: ChatClient = SlackChatClient(settings.slack_bot_token, settings.slack_channel_id)
+        chat: ChatClient = SlackChatClient(settings.slack_bot_token, settings.slack_channel_id,
+                                           ticket_base_url=settings.jira_base_url if tickets else "")
         slack_app = build_slack_app(settings.slack_bot_token, settings.slack_signing_secret, repo, chat, chat_agent)
     else:
         log.warning("Slack not configured - using in-memory fake chat client")
         chat = FakeChatClient()
-    return Services(settings, repo, classifier, chat, build_alert_graph(repo, classifier, chat), slack_app)
+    return Services(settings, repo, classifier, chat, build_alert_graph(repo, classifier, chat, tickets), slack_app,
+                    tickets)
 
 
 class ServiceHolder:
@@ -164,7 +174,7 @@ def run_pipeline(svc: Services, payload: dict[str, Any]) -> dict[str, Any]:
     result = svc.graph.invoke({"payload": payload}, config={"run_name": "alert_pipeline",
                                                               "metadata": {"alert_id": payload.get("alert_id")}})
     log.info("pipeline done for %s: %s", payload.get("alert_id"),
-             {k: result.get(k) for k in ("duplicate", "triage_source", "posted", "error")})
+             {k: result.get(k) for k in ("duplicate", "triage_source", "ticket_key", "posted", "error")})
     return result
 
 

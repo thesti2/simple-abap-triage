@@ -1,6 +1,6 @@
-"""Alert pipeline (LangGraph): persist -> classify -> persist triage -> post to chat -> save thread.
+"""Alert pipeline (LangGraph): persist -> classify -> persist triage -> create ticket -> post to chat -> save thread.
 
-Deterministic: the only LLM use is the classify node (structured output). Posting to chat is plain code.
+Deterministic: the only LLM use is the classify node (structured output). Ticket and chat posting are plain code.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from app.db import DuplicateAlert, Repository
 from app.pipeline.classifier import Classifier
 from app.schemas import AlertPayload
 from app.status import Status
+from app.ticket.sync import TicketSync
 
 log = logging.getLogger(__name__)
 
@@ -27,9 +28,11 @@ class AlertState(TypedDict, total=False):
     triage_source: str
     posted: bool
     error: str
+    ticket_key: str
+    ticket_error: str
 
 
-def build_alert_graph(repo: Repository, classifier: Classifier, chat: ChatClient):
+def build_alert_graph(repo: Repository, classifier: Classifier, chat: ChatClient, tickets: TicketSync | None = None):
     def persist_new(state: AlertState) -> AlertState:
         payload = AlertPayload.model_validate(state["payload"])
         try:
@@ -54,6 +57,15 @@ def build_alert_graph(repo: Repository, classifier: Classifier, chat: ChatClient
         )
         return {}
 
+    def create_ticket(state: AlertState) -> AlertState:
+        if tickets is None:
+            return {}
+        key = tickets.create(repo.get(state["alert_id"]).to_dict())  # never raises; None on error
+        if key is None:
+            return {"ticket_error": "ticket creation failed"}
+        repo.update_fields(state["alert_id"], ticket_key=key)
+        return {"ticket_key": key}
+
     def post_to_chat(state: AlertState) -> AlertState:
         alert = repo.get(state["alert_id"]).to_dict()
         try:
@@ -68,10 +80,12 @@ def build_alert_graph(repo: Repository, classifier: Classifier, chat: ChatClient
     g.add_node("persist_new", persist_new)
     g.add_node("classify", classify)
     g.add_node("persist_triage", persist_triage)
+    g.add_node("create_ticket", create_ticket)
     g.add_node("post_to_chat", post_to_chat)
     g.add_edge(START, "persist_new")
     g.add_conditional_edges("persist_new", lambda s: END if s.get("duplicate") else "classify")
     g.add_edge("classify", "persist_triage")
-    g.add_edge("persist_triage", "post_to_chat")
+    g.add_edge("persist_triage", "create_ticket")
+    g.add_edge("create_ticket", "post_to_chat")
     g.add_edge("post_to_chat", END)
     return g.compile()

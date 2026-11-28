@@ -9,7 +9,9 @@ dump), the system:
 3. **posts** an alert card to a **Slack** channel, where the team can ask the AI about the alert in its thread,
 4. on request, lets a **fix agent** reproduce and fix a program bug in the SAP DEV system, and upload a **test
    document** (RCA, code diff, before/after screenshots) to the thread,
-5. after a human **approval** in Slack, **releases the transport request (TR)** for import into the next environment.
+5. after a human **approval** in Slack, **releases the transport request (TR)** for import into the next environment,
+6. optionally keeps a **Jira Service Management ticket** per alert in step (triage, status history, test document,
+   released TR) - see [`docs/features/ticketing-jira.md`](docs/features/ticketing-jira.md).
 
 Humans stay in control: the AI never releases a transport without an explicit approval, and the fix agent only
 changes the custom program named in the alert.
@@ -167,6 +169,7 @@ app/
   agents/             chat agent (create_agent + DB tools, memory per Slack thread)
   fix/                fix worker: ADT MCP gateway, reproduce (evidence), fix agent, report, TR release
   chat/               ChatClient interface, Slack client + Block Kit cards, fake client for tests
+  ticket/             Jira ticket client + status sync (optional; off without JIRA_* settings)
   actions.py          fix / approve / reject rules (shared by buttons and chat)
   db.py, status.py    persistence and status lifecycle
 infra/terraform/      GCP infrastructure (Cloud Run, Cloud SQL, Secret Manager, Artifact Registry)
@@ -204,6 +207,7 @@ More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/
 | 3.4 | Fix agent with test document | done (live fix in DEV: before dump, after finished) |
 | 3.5 | Approval + TR release | done (fix TR released after approval in Slack) |
 | – | Deploy to GCP (Terraform + Cloud Run) | done; full end-to-end test SAP → xMatters → Cloud Run → Slack → fix → TR release passed (2026-11-21); pause/resume via `paused` |
+| – | Jira ticketing (backend first) | built + unit-tested; live test against a Jira site open ([spec](docs/features/ticketing-jira.md)) |
 | – | Open | SM36 schedule of the job monitor; LangSmith trace check; release-failure path live; ST22 screenshot inside a full fix run |
 
 Details and checklists: [`PLAN.md`](PLAN.md).

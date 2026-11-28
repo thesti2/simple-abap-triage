@@ -366,6 +366,11 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
     Slack secrets: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` (Secret Manager), `SLACK_CHANNEL_ID` (plain env);
     optional `SLACK_APP_TOKEN` for Socket Mode during local development.
 
+12. **Ticketing: Jira Service Management (Free), backend first** (2026-11-28). The backend creates and updates one
+    ticket per alert over the Jira REST API; later redesign to ticket first (xMatters → Jira → AI). Specs:
+    [`docs/features/ticketing-jira.md`](docs/features/ticketing-jira.md),
+    [`docs/features/ticketing-first.md`](docs/features/ticketing-first.md).
+
 ## 8. Build order
 Phase 0 → 1.1 → 1.3 → 1.2 (test against xMatters via `ZTRIAGE_XMATTERS`) → 1.4 → 3.1 + 3.2 with `FakeChatClient` → Phase 2 (Slack) → 3.3 → 3.4 → 3.5 → E2E.
 (Phase 3.1 can be built before Phase 2 by using the fake chat client; Phase 2 then just swaps in `SlackChatClient`.)

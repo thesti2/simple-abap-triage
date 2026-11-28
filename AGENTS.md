@@ -46,3 +46,5 @@ Overview and layout: [`README.md`](README.md). Phases, checklists, decisions: [`
 | Spec | Status |
 |---|---|
 | [`mvp-triage.md`](docs/features/mvp-triage.md) – original MVP brief (Phases 1–3) | done |
+| [`ticketing-jira.md`](docs/features/ticketing-jira.md) – Jira ticket per alert, backend first | in progress |
+| [`ticketing-first.md`](docs/features/ticketing-first.md) – redesign: xMatters → Jira → AI | draft |

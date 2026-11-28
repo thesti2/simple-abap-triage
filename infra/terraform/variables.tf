@@ -38,6 +38,39 @@ variable "slack_channel_id" {
   default     = ""
 }
 
+variable "jira_base_url" {
+  description = <<-EOT
+    Jira site (https://<site>.atlassian.net). Empty = ticketing off. When set, the secret
+    <name_prefix>-jira-api-token is created; add its value before applying with enable_cloud_run = true.
+  EOT
+  type        = string
+  default     = ""
+}
+
+variable "jira_email" {
+  description = "Email of the Jira account the API token belongs to (ideally a dedicated bot account)."
+  type        = string
+  default     = ""
+}
+
+variable "jira_project_key" {
+  description = "Key of the Jira Service Management project for triage tickets."
+  type        = string
+  default     = ""
+}
+
+variable "jira_issue_type" {
+  description = "Issue type name for new tickets, as shown in the project (e.g. Task, or [System] Incident)."
+  type        = string
+  default     = ""
+}
+
+variable "jira_status_map" {
+  description = "Optional alert status -> Jira transition/status name, e.g. RELEASED=Resolved,CLOSED=Closed."
+  type        = string
+  default     = ""
+}
+
 variable "enable_cloud_run" {
   description = <<-EOT
     Create the Cloud Run service. Keep false on the first apply, add the secret values
