@@ -1,13 +1,13 @@
 # ABAP Dump Triage – MVP Plan
 
-> Source: `AGENTS.md`. Principle: **keep it simple** – build the smallest thing that runs the full loop
+> Source: [`docs/features/mvp-triage.md`](docs/features/mvp-triage.md) (original brief). Principle: **keep it simple** – build the smallest thing that runs the full loop
 > (dump → xMatters → AI triage → Slack → fix → review → TR release), then harden.
 >
-> **Chat channel:** AGENTS.md allows Google Chat **or** Slack. Google Chat apps require a Business/Enterprise Google
+> **Chat channel:** the MVP brief allows Google Chat **or** Slack. Google Chat apps require a Business/Enterprise Google
 > Workspace account (not available – personal Gmail only), so the **MVP uses Slack**. All chat access goes through
 > one small `ChatClient` interface, so a Google Chat implementation can be added later without touching the pipeline.
 >
-> **Private values are never written in markdown** (AGENTS.md UPDATE 2). `<PLACEHOLDER>`s refer to keys in the
+> **Private values are never written in markdown** (the MVP brief UPDATE 2). `<PLACEHOLDER>`s refer to keys in the
 > git-ignored `.env` (key list: `.env.example`): `<SAP_DEV_SID>`, `<SAP_CLIENT>`, `<SAP_USER>`, `<ADT_DESTINATION>`
 > (`SAP_ADT_DESTINATION`), `<SAP_PACKAGE>`, `<PHASE1_TR>` (`SAP_PHASE1_TR`), `<UAT_SID>` (`SAP_UAT_SID`),
 > `<GCP_PROJECT_ID>`, `<TF_STATE_BUCKET>`.
@@ -45,7 +45,7 @@ Yes – **xMatters → FastAPI webhook** is the recommended approach:
   returns **202 immediately**, and runs triage in the background (xMatters has short HTTP timeouts).
 - Idempotent on `alert_id` (`<jobname>-<jobcount>`) so xMatters retries don't create duplicates.
 
-### LangGraph vs `create_agent` (answer to the question in AGENTS.md)
+### LangGraph vs `create_agent` (answer to the question in the MVP brief)
 Use **both, each where it fits** – `create_agent` (LangChain v1) is itself built on LangGraph, so this is one stack:
 
 | Part | Choice | Why |
@@ -78,7 +78,7 @@ app/
   chat/fake.py             # in-memory client for tests / local runs
   reports/test_doc.py      # builds RCA + before/after test document
 worker/                    # local fix worker (runs on the workstation with sap-adt MCP, polls the worker API)
-infra/terraform/           # ALL GCP services/resources (AGENTS.md UPDATE 1)
+infra/terraform/           # ALL GCP services/resources (the MVP brief UPDATE 1)
 tests/
 docs/ (xmatters-contract.md, slack-setup.md, slack-app-manifest.yaml, runbook.md)
 ```
@@ -288,7 +288,7 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
 - [x] Release before approval is refused (status rules + tests); after **Approve** in Slack the fix TR was released
       by the worker (2026-11-19, TR status `O`, object no longer locked) and the alert is `RELEASED`.
 - [ ] If release fails (e.g. object locked, ATC block), status stays `APPROVED` and the error is posted to the thread.
-- [x] Release messages in the chat name only the root TR, not its tasks (AGENTS.md *Improvements* 1; unit tests).
+- [x] Release messages in the chat name only the root TR, not its tasks (the MVP brief *Improvements* 1; unit tests).
 - [ ] Every step visible as a trace in LangSmith; every status change in `alert_events`.
 - [x] Any GCP resource added in Phase 3 is in Terraform; `terraform plan` shows no changes after apply (2026-11-21, also after pause).
 - [x] Local end-to-end (2026-11-19): alert via webhook → Slack card → *Fix it* → fix in DEV → test document → *Approve* →
@@ -346,7 +346,7 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
 6. **TR:** create a new workbench TR in `<SAP_PACKAGE>` for the Phase 1 objects.
 7. **UAT target system: `<UAT_SID>`** – shown in the Slack message after release; the import itself is not automated.
 8. **SM59 destination `ZTRIAGE_XMATTERS`** is already maintained (xMatters URL + auth) – `ZTRIAGE_JOB_MONITOR` uses it as-is.
-9. **Terraform for all GCP services** (AGENTS.md UPDATE 1). Code in `infra/terraform`, state in `gs://<TF_STATE_BUCKET>`.
+9. **Terraform for all GCP services** (the MVP brief UPDATE 1). Code in `infra/terraform`, state in `gs://<TF_STATE_BUCKET>`.
    Every new GCP need in later phases (APIs, IAM, buckets e.g. for test documents, Cloud Run settings/env vars)
    is added to Terraform, not created with `gcloud`/Console. Only exceptions: the state bucket (bootstrap),
    secret *values* (kept out of state), and the Slack app (created from the manifest in Slack's UI). Container image builds/deploys
@@ -356,11 +356,11 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
    Cost control: `paused = true` stops Cloud SQL and removes the always-on Cloud Run instance (data/URL/tokens kept);
    `terraform destroy` for the end of the project. `sql_instance_suffix` (`abap-triage-pg-<suffix>`) lets the DB be
    recreated right after a destroy (deleted Cloud SQL names are blocked ~1 week). See `infra/terraform/README.md`.
-10. **No private information in markdown files** (AGENTS.md UPDATE 2) – TR numbers, GCP project id, SAP system id /
+10. **No private information in markdown files** (the MVP brief UPDATE 2) – TR numbers, GCP project id, SAP system id /
     client / user, package, bucket names, URLs with keys. Use `<PLACEHOLDER>`s (legend at the top); real values only
     in git-ignored files (`.env`, `terraform.tfvars`, `backend.hcl`). Sample payloads are anonymised.
     Also applies to committed code where avoidable (e.g. no hard-coded TR numbers in ABAP tests).
-11. **Chat channel: Slack for the MVP** (AGENTS.md now allows "google chat/slack"; Google Chat apps need a
+11. **Chat channel: Slack for the MVP** (the MVP brief now allows "google chat/slack"; Google Chat apps need a
     Business/Enterprise Workspace account, which isn't available). Slack app from manifest, bot in one triage channel,
     one thread per alert. Code talks to a `ChatClient` interface so Google Chat can be added later.
     Slack secrets: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` (Secret Manager), `SLACK_CHANNEL_ID` (plain env);
