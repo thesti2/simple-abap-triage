@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # how to get structured output from the model: "json_schema" or "function_calling"
     structured_output_method: str = "json_schema"  # smoke test: json_schema was more accurate than function_calling
     llm_timeout_s: float = 60.0
+    # eval only (app/pipeline/evaluation.py): model of the solution judge; empty = MODEL
+    judge_model: str = ""
 
     # xMatters -> backend webhook
     xmatters_webhook_token: str = ""

@@ -1,11 +1,28 @@
 [
   {
+    "id": "demo_div0",
+    "expected": "DEVELOPER",
+    "fixture": "alert_div0.json",
+    "reference": {
+      "root_cause": "Integer division by zero in ZTRIAGE_DEMO_BUG line 55: the divisor (from the variant / data) is 0 and the program does not check it.",
+      "must_mention": [
+        "the divisor at ZTRIAGE_DEMO_BUG line 55 is zero and not validated",
+        "add a check for zero (or catch CX_SY_ZERODIVIDE) before the division"
+      ]
+    }
+  },
+  {
     "id": "dev_itab_line_not_found",
     "expected": "DEVELOPER",
     "alert": {
-      "job_name": "ZMM_STOCK_REPORT_DAILY", "program": "ZMM_STOCK_REPORT", "variant": "DAILY",
-      "error_type": "DUMP", "runtime_error": "ITAB_LINE_NOT_FOUND",
-      "error_program": "ZMM_STOCK_REPORT", "error_include": "ZMM_STOCK_REPORT_F01", "error_line": "212",
+      "job_name": "ZMM_STOCK_REPORT_DAILY",
+      "program": "ZMM_STOCK_REPORT",
+      "variant": "DAILY",
+      "error_type": "DUMP",
+      "runtime_error": "ITAB_LINE_NOT_FOUND",
+      "error_program": "ZMM_STOCK_REPORT",
+      "error_include": "ZMM_STOCK_REPORT_F01",
+      "error_line": "212",
       "error_message": "Internal session terminated with a runtime error ITAB_LINE_NOT_FOUND (see ST22)",
       "joblog": [
         "S 00516 Job started",
@@ -13,15 +30,26 @@
         "A 00671 Internal session terminated with a runtime error ITAB_LINE_NOT_FOUND (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "A table expression / READ TABLE in ZMM_STOCK_REPORT_F01 line 212 finds no matching line and the exception CX_SY_ITAB_LINE_NOT_FOUND is not handled.",
+      "must_mention": [
+        "the read at ZMM_STOCK_REPORT_F01 line 212 finds no entry in the internal table",
+        "handle the missing line in code (line_exists, OPTIONAL/DEFAULT or TRY ... CATCH cx_sy_itab_line_not_found)"
+      ]
     }
   },
   {
     "id": "dev_objref_not_assigned",
     "expected": "DEVELOPER",
     "alert": {
-      "job_name": "ZSD_ORDER_INTERFACE", "program": "ZSD_ORDER_INTERFACE", "variant": "OUTBOUND",
-      "error_type": "DUMP", "runtime_error": "OBJECTS_OBJREF_NOT_ASSIGNED",
-      "error_program": "ZCL_SD_ORDER_MAPPER============CP", "error_include": "ZCL_SD_ORDER_MAPPER============CM003",
+      "job_name": "ZSD_ORDER_INTERFACE",
+      "program": "ZSD_ORDER_INTERFACE",
+      "variant": "OUTBOUND",
+      "error_type": "DUMP",
+      "runtime_error": "OBJECTS_OBJREF_NOT_ASSIGNED",
+      "error_program": "ZCL_SD_ORDER_MAPPER============CP",
+      "error_include": "ZCL_SD_ORDER_MAPPER============CM003",
       "error_line": "48",
       "error_message": "Internal session terminated with a runtime error OBJECTS_OBJREF_NOT_ASSIGNED (see ST22)",
       "joblog": [
@@ -31,15 +59,27 @@
         "A 00671 Internal session terminated with a runtime error OBJECTS_OBJREF_NOT_ASSIGNED (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "An object reference that was never instantiated (initial) is used in a method of ZCL_SD_ORDER_MAPPER (include CM003, line 48).",
+      "must_mention": [
+        "an object reference is initial / not instantiated at ZCL_SD_ORDER_MAPPER line 48",
+        "instantiate the object or check IS BOUND before using it"
+      ]
     }
   },
   {
     "id": "dev_uncaught_duplicate_key",
     "expected": "DEVELOPER",
     "alert": {
-      "job_name": "ZPP_CONFIRMATION_UPLOAD", "program": "ZPP_CONFIRMATION_UPLOAD", "variant": "PLANT_A",
-      "error_type": "DUMP", "runtime_error": "UNCAUGHT_EXCEPTION",
-      "error_program": "ZPP_CONFIRMATION_UPLOAD", "error_include": "ZPP_CONFIRMATION_UPLOAD", "error_line": "133",
+      "job_name": "ZPP_CONFIRMATION_UPLOAD",
+      "program": "ZPP_CONFIRMATION_UPLOAD",
+      "variant": "PLANT_A",
+      "error_type": "DUMP",
+      "runtime_error": "UNCAUGHT_EXCEPTION",
+      "error_program": "ZPP_CONFIRMATION_UPLOAD",
+      "error_include": "ZPP_CONFIRMATION_UPLOAD",
+      "error_line": "133",
       "error_message": "An exception of class CX_SY_ITAB_DUPLICATE_KEY was raised and not caught (INSERT into sorted table with unique key)",
       "joblog": [
         "S 00516 Job started",
@@ -47,15 +87,27 @@
         "A 00671 Internal session terminated with a runtime error UNCAUGHT_EXCEPTION (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "Line 133 inserts into a sorted table with a unique key; a duplicate key raises CX_SY_ITAB_DUPLICATE_KEY which the program does not catch.",
+      "must_mention": [
+        "duplicate key on INSERT into a table with unique key at line 133",
+        "check for an existing entry / remove duplicates or catch CX_SY_ITAB_DUPLICATE_KEY"
+      ]
     }
   },
   {
     "id": "dev_getwa_not_assigned",
     "expected": "DEVELOPER",
     "alert": {
-      "job_name": "ZFI_OPEN_ITEMS_EXTRACT", "program": "ZFI_OPEN_ITEMS_EXTRACT", "variant": "MONTHLY",
-      "error_type": "DUMP", "runtime_error": "GETWA_NOT_ASSIGNED",
-      "error_program": "ZFI_OPEN_ITEMS_EXTRACT", "error_include": "ZFI_OPEN_ITEMS_EXTRACT", "error_line": "87",
+      "job_name": "ZFI_OPEN_ITEMS_EXTRACT",
+      "program": "ZFI_OPEN_ITEMS_EXTRACT",
+      "variant": "MONTHLY",
+      "error_type": "DUMP",
+      "runtime_error": "GETWA_NOT_ASSIGNED",
+      "error_program": "ZFI_OPEN_ITEMS_EXTRACT",
+      "error_include": "ZFI_OPEN_ITEMS_EXTRACT",
+      "error_line": "87",
       "error_message": "Internal session terminated with a runtime error GETWA_NOT_ASSIGNED (see ST22)",
       "joblog": [
         "S 00516 Job started",
@@ -63,14 +115,92 @@
         "A 00671 Internal session terminated with a runtime error GETWA_NOT_ASSIGNED (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "A field symbol is used at ZFI_OPEN_ITEMS_EXTRACT line 87 while it is not assigned (e.g. READ ... ASSIGNING or ASSIGN failed and sy-subrc was not checked).",
+      "must_mention": [
+        "field symbol used while not assigned at line 87",
+        "check IS ASSIGNED or sy-subrc after ASSIGN / READ ... ASSIGNING before accessing it"
+      ]
+    }
+  },
+  {
+    "id": "dev_message_type_x",
+    "expected": "DEVELOPER",
+    "alert": {
+      "job_name": "ZSD_DELIVERY_SPLIT",
+      "program": "ZSD_DELIVERY_SPLIT",
+      "variant": "NIGHTLY",
+      "error_type": "DUMP",
+      "runtime_error": "MESSAGE_TYPE_X",
+      "error_program": "ZSD_DELIVERY_SPLIT",
+      "error_include": "ZSD_DELIVERY_SPLIT_F02",
+      "error_line": "301",
+      "error_message": "MESSAGE_TYPE_X raised in ZSD_DELIVERY_SPLIT_F02: Unexpected delivery status 'C' in WHEN OTHERS",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZSD_DELIVERY_SPLIT, variant NIGHTLY, user ID JOBUSER)",
+        "A 00671 Internal session terminated with a runtime error MESSAGE_TYPE_X (see ST22)",
+        "A 00518 Job canceled"
+      ]
+    },
+    "reference": {
+      "root_cause": "The custom code deliberately raises MESSAGE TYPE 'X' in the WHEN OTHERS branch (ZSD_DELIVERY_SPLIT_F02 line 301) because delivery status 'C' is not handled.",
+      "must_mention": [
+        "custom code raises a type X message at ZSD_DELIVERY_SPLIT_F02 line 301 for unhandled status 'C'",
+        "handle status 'C' (or skip / log it) instead of terminating with MESSAGE TYPE 'X'"
+      ]
+    }
+  },
+  {
+    "id": "dev_convt_no_number",
+    "expected": "DEVELOPER",
+    "alert": {
+      "job_name": "ZMM_PRICE_UPLOAD",
+      "program": "ZMM_PRICE_UPLOAD",
+      "variant": "FILE_IN",
+      "error_type": "DUMP",
+      "runtime_error": "CONVT_NO_NUMBER",
+      "error_program": "ZMM_PRICE_UPLOAD",
+      "error_include": "ZMM_PRICE_UPLOAD",
+      "error_line": "78",
+      "error_message": "Unable to interpret '12,50' as a number (CX_SY_CONVERSION_NO_NUMBER)",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZMM_PRICE_UPLOAD, variant FILE_IN, user ID JOBUSER)",
+        "A 00671 Internal session terminated with a runtime error CONVT_NO_NUMBER (see ST22)",
+        "A 00518 Job canceled"
+      ]
+    },
+    "reference": {
+      "root_cause": "Line 78 converts the upload value '12,50' (comma as decimal separator) to a number without validation, which raises CX_SY_CONVERSION_NO_NUMBER.",
+      "must_mention": [
+        "the value '12,50' cannot be converted to a number at line 78",
+        "normalise / validate the input before conversion or catch CX_SY_CONVERSION_NO_NUMBER"
+      ]
+    }
+  },
+  {
+    "id": "demo_data",
+    "expected": "FUNCTIONAL",
+    "fixture": "alert_data.json",
+    "reference": {
+      "root_cause": "Material ZTRIAGE_NO_MAT, used by variant ZBUG_DATA, does not exist in the material master.",
+      "must_mention": [
+        "material ZTRIAGE_NO_MAT is missing in the material master",
+        "create the material or correct the variant ZBUG_DATA; no code change needed"
+      ]
     }
   },
   {
     "id": "func_period_not_open",
     "expected": "FUNCTIONAL",
     "alert": {
-      "job_name": "ZFI_ACCRUAL_POSTING", "program": "ZFI_ACCRUAL_POSTING", "variant": "MONTH_END",
-      "error_type": "MESSAGE", "runtime_error": "",
+      "job_name": "ZFI_ACCRUAL_POSTING",
+      "program": "ZFI_ACCRUAL_POSTING",
+      "variant": "MONTH_END",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
       "error_message": "Posting period 011 2026 is not open for account type S",
       "joblog": [
         "S 00516 Job started",
@@ -78,14 +208,24 @@
         "E F5 201 Posting period 011 2026 is not open for account type S",
         "A 00564 Job canceled after system exception ERROR_MESSAGE"
       ]
+    },
+    "reference": {
+      "root_cause": "FI posting period 011/2026 is closed for account type S (G/L), so the accrual posting is rejected.",
+      "must_mention": [
+        "posting period 011/2026 is not open for account type S",
+        "finance opens the period (OB52), then the job is restarted"
+      ]
     }
   },
   {
     "id": "func_customer_blocked",
     "expected": "FUNCTIONAL",
     "alert": {
-      "job_name": "SD_BILLING_DUE_LIST", "program": "SDBILLDL", "variant": "DAILY_BILL",
-      "error_type": "MESSAGE", "runtime_error": "",
+      "job_name": "SD_BILLING_DUE_LIST",
+      "program": "SDBILLDL",
+      "variant": "DAILY_BILL",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
       "error_message": "Customer 0000012345 is blocked for billing (central billing block)",
       "joblog": [
         "S 00516 Job started",
@@ -93,14 +233,24 @@
         "E VF 018 Customer 0000012345 is blocked for billing (central billing block)",
         "A 00564 Job canceled after system exception ERROR_MESSAGE"
       ]
+    },
+    "reference": {
+      "root_cause": "Customer 0000012345 has a central billing block in the customer master, so billing is rejected.",
+      "must_mention": [
+        "customer 0000012345 has a central billing block",
+        "remove the billing block in the customer master (or exclude the customer), then rerun billing"
+      ]
     }
   },
   {
     "id": "func_missing_condition",
     "expected": "FUNCTIONAL",
     "alert": {
-      "job_name": "ZSD_PRICE_SIMULATION", "program": "ZSD_PRICE_SIMULATION", "variant": "ALL_MAT",
-      "error_type": "MESSAGE", "runtime_error": "",
+      "job_name": "ZSD_PRICE_SIMULATION",
+      "program": "ZSD_PRICE_SIMULATION",
+      "variant": "ALL_MAT",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
       "error_message": "No valid price condition PR00 found for material MAT-4711 in sales org 1000",
       "joblog": [
         "S 00516 Job started",
@@ -108,15 +258,89 @@
         "E ZSD 042 No valid price condition PR00 found for material MAT-4711 in sales org 1000",
         "A 00564 Job canceled after system exception ERROR_MESSAGE"
       ]
+    },
+    "reference": {
+      "root_cause": "No valid PR00 price condition record exists for material MAT-4711 in sales org 1000.",
+      "must_mention": [
+        "PR00 condition record missing for material MAT-4711 in sales org 1000",
+        "create / extend the condition record (VK11) or correct the variant's material selection"
+      ]
+    }
+  },
+  {
+    "id": "func_vendor_not_in_porg",
+    "expected": "FUNCTIONAL",
+    "alert": {
+      "job_name": "ZMM_PO_AUTO_CREATE",
+      "program": "ZMM_PO_AUTO_CREATE",
+      "variant": "PORG2000",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
+      "error_message": "Vendor 0000300100 has not been created for purchasing organization 2000",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZMM_PO_AUTO_CREATE, variant PORG2000, user ID JOBUSER)",
+        "E 06 042 Vendor 0000300100 has not been created for purchasing organization 2000",
+        "A 00564 Job canceled after system exception ERROR_MESSAGE"
+      ]
+    },
+    "reference": {
+      "root_cause": "Vendor 0000300100 is not extended to purchasing organization 2000, so the PO cannot be created.",
+      "must_mention": [
+        "vendor 0000300100 lacks purchasing data for purchasing org 2000",
+        "extend the vendor / business partner to purchasing org 2000, then rerun"
+      ]
+    }
+  },
+  {
+    "id": "func_invalid_plant_variant",
+    "expected": "FUNCTIONAL",
+    "alert": {
+      "job_name": "ZPP_BACKFLUSH",
+      "program": "ZPP_BACKFLUSH",
+      "variant": "PLANT_X",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
+      "error_message": "Plant 9999 does not exist",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZPP_BACKFLUSH, variant PLANT_X, user ID JOBUSER)",
+        "E ZPP 003 Plant 9999 does not exist",
+        "A 00564 Job canceled after system exception ERROR_MESSAGE"
+      ]
+    },
+    "reference": {
+      "root_cause": "Variant PLANT_X selects plant 9999, which does not exist in the system.",
+      "must_mention": [
+        "plant 9999 in variant PLANT_X does not exist",
+        "correct the variant to a valid plant (or reschedule with the right variant)"
+      ]
+    }
+  },
+  {
+    "id": "demo_rfc",
+    "expected": "BASIS",
+    "fixture": "alert_rfc.json",
+    "reference": {
+      "root_cause": "The RFC destination called at ZTRIAGE_DEMO_BUG line 73 is not defined (CALL_FUNCTION_NO_DEST).",
+      "must_mention": [
+        "the RFC destination does not exist / is not maintained",
+        "create or correct the destination in SM59 and test the connection"
+      ]
     }
   },
   {
     "id": "basis_memory_in_custom",
     "expected": "BASIS",
     "alert": {
-      "job_name": "ZMM_MRP_ARCHIVE", "program": "ZMM_MRP_ARCHIVE", "variant": "FULL",
-      "error_type": "DUMP", "runtime_error": "TSV_TNEW_PAGE_ALLOC_FAILED",
-      "error_program": "ZMM_MRP_ARCHIVE", "error_include": "ZMM_MRP_ARCHIVE", "error_line": "61",
+      "job_name": "ZMM_MRP_ARCHIVE",
+      "program": "ZMM_MRP_ARCHIVE",
+      "variant": "FULL",
+      "error_type": "DUMP",
+      "runtime_error": "TSV_TNEW_PAGE_ALLOC_FAILED",
+      "error_program": "ZMM_MRP_ARCHIVE",
+      "error_include": "ZMM_MRP_ARCHIVE",
+      "error_line": "61",
       "error_message": "No more storage space available for extending an internal table (TSV_TNEW_PAGE_ALLOC_FAILED)",
       "joblog": [
         "S 00516 Job started",
@@ -124,15 +348,27 @@
         "A 00671 Internal session terminated with a runtime error TSV_TNEW_PAGE_ALLOC_FAILED (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "The work process ran out of memory while extending an internal table (variant FULL loads too much data); the memory limit was reached.",
+      "must_mention": [
+        "memory exhausted while extending an internal table (TSV_TNEW_PAGE_ALLOC_FAILED)",
+        "Basis checks memory parameters / ST22 / ST02; reduce the selection or process in packages"
+      ]
     }
   },
   {
     "id": "basis_db_error",
     "expected": "BASIS",
     "alert": {
-      "job_name": "ZCO_COST_SNAPSHOT", "program": "ZCO_COST_SNAPSHOT", "variant": "WEEKLY",
-      "error_type": "DUMP", "runtime_error": "DBSQL_SQL_ERROR",
-      "error_program": "ZCO_COST_SNAPSHOT", "error_include": "ZCO_COST_SNAPSHOT", "error_line": "140",
+      "job_name": "ZCO_COST_SNAPSHOT",
+      "program": "ZCO_COST_SNAPSHOT",
+      "variant": "WEEKLY",
+      "error_type": "DUMP",
+      "runtime_error": "DBSQL_SQL_ERROR",
+      "error_program": "ZCO_COST_SNAPSHOT",
+      "error_include": "ZCO_COST_SNAPSHOT",
+      "error_line": "140",
       "error_message": "SQL error 4 when accessing table ZCO_SNAPSHOT: cannot allocate enough memory / log volume full",
       "joblog": [
         "S 00516 Job started",
@@ -140,21 +376,121 @@
         "A 00671 Internal session terminated with a runtime error DBSQL_SQL_ERROR (see ST22)",
         "A 00518 Job canceled"
       ]
+    },
+    "reference": {
+      "root_cause": "The database returned SQL error 4 on table ZCO_SNAPSHOT: it cannot allocate memory / the log volume is full.",
+      "must_mention": [
+        "database-side problem: log volume full / out of memory (SQL error 4)",
+        "Basis/DBA frees the log volume or adds storage (DB02 / DBA Cockpit), then the job is restarted"
+      ]
     }
   },
   {
     "id": "basis_rfc_communication",
     "expected": "BASIS",
     "alert": {
-      "job_name": "ZHR_PAYROLL_TO_BW", "program": "ZHR_PAYROLL_TO_BW", "variant": "DELTA",
-      "error_type": "DUMP", "runtime_error": "CALL_FUNCTION_COMMUNICATION_FAILURE",
-      "error_program": "ZHR_PAYROLL_TO_BW", "error_include": "ZHR_PAYROLL_TO_BW", "error_line": "95",
+      "job_name": "ZHR_PAYROLL_TO_BW",
+      "program": "ZHR_PAYROLL_TO_BW",
+      "variant": "DELTA",
+      "error_type": "DUMP",
+      "runtime_error": "CALL_FUNCTION_COMMUNICATION_FAILURE",
+      "error_program": "ZHR_PAYROLL_TO_BW",
+      "error_include": "ZHR_PAYROLL_TO_BW",
+      "error_line": "95",
       "error_message": "Communication error with RFC destination BW_PRD: partner not reached (host unknown, connection refused)",
       "joblog": [
         "S 00516 Job started",
         "S 00550 Step 001 started (program ZHR_PAYROLL_TO_BW, variant DELTA, user ID JOBUSER)",
         "A 00671 Internal session terminated with a runtime error CALL_FUNCTION_COMMUNICATION_FAILURE (see ST22)",
         "A 00518 Job canceled"
+      ]
+    },
+    "reference": {
+      "root_cause": "RFC destination BW_PRD cannot be reached (host unknown / connection refused), so the RFC call fails.",
+      "must_mention": [
+        "RFC destination BW_PRD is unreachable (host unknown / connection refused)",
+        "run the SM59 connection test, check host / network and that the target system is up"
+      ]
+    }
+  },
+  {
+    "id": "basis_missing_authorization",
+    "expected": "BASIS",
+    "alert": {
+      "job_name": "ZFI_PAYMENT_RUN",
+      "program": "ZFI_PAYMENT_RUN",
+      "variant": "CC1000",
+      "error_type": "MESSAGE",
+      "runtime_error": "",
+      "error_message": "No authorization for company code 1000 (authorization object F_BKPF_BUK, activity 01)",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZFI_PAYMENT_RUN, variant CC1000, user ID JOBUSER)",
+        "E F5 155 No authorization for company code 1000 (authorization object F_BKPF_BUK, activity 01)",
+        "A 00564 Job canceled after system exception ERROR_MESSAGE"
+      ]
+    },
+    "reference": {
+      "root_cause": "The batch user JOBUSER lacks authorization object F_BKPF_BUK (activity 01) for company code 1000.",
+      "must_mention": [
+        "job user JOBUSER is missing F_BKPF_BUK authorization for company code 1000",
+        "analyse with SU53 / ST01 and add the authorization to the job user's role"
+      ]
+    }
+  },
+  {
+    "id": "basis_tablespace_full",
+    "expected": "BASIS",
+    "alert": {
+      "job_name": "ZSD_INTERFACE_LOG",
+      "program": "ZSD_INTERFACE_LOG",
+      "variant": "DEFAULT",
+      "error_type": "DUMP",
+      "runtime_error": "DBIF_RSQL_SQL_ERROR",
+      "error_program": "ZSD_INTERFACE_LOG",
+      "error_include": "ZSD_INTERFACE_LOG",
+      "error_line": "54",
+      "error_message": "ORA-01653: unable to extend table SAPSR3.ZSD_LOG by 1024 in tablespace PSAPSR3",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZSD_INTERFACE_LOG, variant DEFAULT, user ID JOBUSER)",
+        "A 00671 Internal session terminated with a runtime error DBIF_RSQL_SQL_ERROR (see ST22)",
+        "A 00518 Job canceled"
+      ]
+    },
+    "reference": {
+      "root_cause": "Tablespace PSAPSR3 is full, so table ZSD_LOG cannot be extended on INSERT.",
+      "must_mention": [
+        "tablespace PSAPSR3 is full and table ZSD_LOG cannot be extended",
+        "Basis/DBA extends the tablespace (DB02 / BRSPACE), consider cleaning up ZSD_LOG, then restart"
+      ]
+    }
+  },
+  {
+    "id": "basis_rfc_logon_failure",
+    "expected": "BASIS",
+    "alert": {
+      "job_name": "ZCRM_CUSTOMER_SYNC",
+      "program": "ZCRM_CUSTOMER_SYNC",
+      "variant": "DELTA",
+      "error_type": "DUMP",
+      "runtime_error": "CALL_FUNCTION_SYSTEM_FAILURE",
+      "error_program": "ZCRM_CUSTOMER_SYNC",
+      "error_include": "ZCRM_CUSTOMER_SYNC",
+      "error_line": "120",
+      "error_message": "RFC destination CRM_PRD: Name or password is incorrect (repeat logon)",
+      "joblog": [
+        "S 00516 Job started",
+        "S 00550 Step 001 started (program ZCRM_CUSTOMER_SYNC, variant DELTA, user ID JOBUSER)",
+        "A 00671 Internal session terminated with a runtime error CALL_FUNCTION_SYSTEM_FAILURE (see ST22)",
+        "A 00518 Job canceled"
+      ]
+    },
+    "reference": {
+      "root_cause": "Logon to RFC destination CRM_PRD fails: the stored user / password is wrong or the RFC user is locked or expired in the target system.",
+      "must_mention": [
+        "logon to RFC destination CRM_PRD fails (wrong credentials or locked user)",
+        "fix the logon data in SM59 / unlock or reset the RFC user in the target system"
       ]
     }
   }

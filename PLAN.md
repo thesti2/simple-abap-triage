@@ -267,6 +267,9 @@ The import into `<UAT_SID>` is **not** done by the agent; it follows the normal 
 - [x] Classification eval: 3 demo + 10 synthetic payloads (`tests/fixtures/eval_classification.json`), 13/13 correct
       (target ≥ 90 %); LangSmith dataset `abap-triage-classification` + experiment
       (`uv run python -m app.pipeline.evaluation [--langsmith]`, live test `test_live_eval_accuracy`).
+- [x] Eval extended ([`docs/features/eval-triage.md`](docs/features/eval-triage.md)): 20 cases (7 / 6 / 7) with reference
+      root cause + fix key points; per-team precision/recall + confusion matrix; LLM judge scores RCA / fix 1–5
+      (pass ≥ 4 both, no hallucination, target ≥ 80 %); `JUDGE_MODEL` optional; live test `test_live_eval_meets_targets`.
 - [x] In the alert's Slack thread: "@bot what is the root cause?" → answer grounded in stored alert data; "list open alerts" works
       (3.3 chat agent `app/agents/chat_agent.py`; 11 unit tests + 4 live tests).
 - [x] "Fix it" on a Functional/Basis alert is refused with an explanation (button and chat).

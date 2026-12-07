@@ -206,7 +206,8 @@ uv run pytest                                  # unit tests (no external calls)
 uv run uvicorn app.main:app --port 8000        # backend (Slack Socket Mode)
 uv run python -m app.fix.worker                # fix worker (second terminal)
 uv run python scripts/send_alert.py div0 --new-id   # send a test alert like xMatters would
-uv run python -m app.pipeline.evaluation --langsmith  # classification eval (13 cases) as LangSmith experiment
+uv run python -m app.pipeline.evaluation      # triage eval: team routing + solution accuracy (LLM judge)
+uv run python -m app.pipeline.evaluation --langsmith  # same, recorded as LangSmith experiment (--no-judge: routing only)
 ```
 
 More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/README.md`](infra/terraform/README.md)
@@ -218,7 +219,7 @@ More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/
 |---|---|---|
 | 1 | SAP: demo program, job monitor → xMatters, runner, TR release | done (alerts received in xMatters; dedup + retry unit-tested) |
 | 2 | Slack integration (cards, threads, buttons) | done (Socket Mode locally, HTTP mode on Cloud Run) |
-| 3.1–3.2 | Alert pipeline + classification | done (eval: 13/13 alerts correctly classified, target ≥ 90 %) |
+| 3.1–3.2 | Alert pipeline + classification | done (eval: 13/13 alerts correctly classified, target ≥ 90 %); eval extended to 20 cases + solution judge ([`eval-triage.md`](docs/features/eval-triage.md)) |
 | 3.3 | Chat agent in Slack threads | done |
 | 3.4 | Fix agent with test document | done (live fix in DEV: before dump, after finished) |
 | 3.5 | Approval + TR release | done (fix TR released after approval in Slack) |
