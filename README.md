@@ -206,11 +206,57 @@ uv run pytest                                  # unit tests (no external calls)
 uv run uvicorn app.main:app --port 8000        # backend (Slack Socket Mode)
 uv run python -m app.fix.worker                # fix worker (second terminal)
 uv run python scripts/send_alert.py div0 --new-id   # send a test alert like xMatters would
-uv run python -m app.pipeline.evaluation --langsmith  # classification eval (13 cases) as LangSmith experiment
+uv run python -m app.pipeline.evaluation      # triage eval: team routing + solution accuracy (LLM judge)
+uv run python -m app.pipeline.evaluation --langsmith  # same, recorded as LangSmith experiment (--no-judge: routing only)
 ```
 
 More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/README.md`](infra/terraform/README.md)
 (GCP deploy, pause, destroy), [`docs/xmatters-contract.md`](docs/xmatters-contract.md) (alert payload).
+
+## Evaluation
+
+The triage eval measures two things on a fixed set of synthetic cancelled-job payloads
+(spec: [`docs/features/eval-triage.md`](docs/features/eval-triage.md)):
+
+| Check | How | Target |
+|---|---|---|
+| **Routing:** right team (Developer / Functional / Basis) | category vs expected team; accuracy, per-team precision/recall, confusion matrix | ≥ 90 % accuracy |
+| **Solution:** accurate root cause + fix | LLM judge compares `root_cause` + `recommendation` with a per-case reference; scores RCA 1–5, fix 1–5, flags hallucination; pass = both ≥ 4 and no hallucination | ≥ 80 % pass rate |
+
+**Eval set** – `tests/fixtures/eval_classification.json`, 20 cases (7 / 6 / 7). Each case has the alert payload
+(or a `fixture` pointing to a demo payload file), the `expected` team and a `reference`:
+
+```json
+"reference": {
+  "root_cause": "The RFC destination called at ... line 73 is not defined.",
+  "must_mention": ["the RFC destination does not exist", "create or correct it in SM59 and test the connection"]
+}
+```
+
+Synthetic data only. Real dumps need Data Owner / AI CoE authorisation and anonymisation first.
+
+**Run**
+
+```bash
+uv run python -m app.pipeline.evaluation               # routing + solution judge, report in the console
+uv run python -m app.pipeline.evaluation --no-judge    # routing only (cheaper)
+uv run python -m app.pipeline.evaluation --langsmith   # same, also recorded as LangSmith experiment
+uv run pytest -m live -k eval                          # live tests: targets met + judge rejects a wrong answer
+```
+
+The command exits non-zero when a target is missed. The judge model is `JUDGE_MODEL` (empty = `MODEL`); use a
+different model than the classifier to reduce self-grading bias.
+
+**LangSmith** – `--langsmith` syncs the dataset `abap-triage-classification` (adds new cases, updates changed ones
+by `case_id`) and runs an experiment named `triage-eval-<id>`. Open it under *Datasets → abap-triage-classification
+→ Experiments*; the scores are columns `correct_category`, `rca_score`, `fix_score`, `solution_pass` (judge
+reasoning is the comment on `rca_score`). The evaluators are Python functions in `app/pipeline/evaluation.py`,
+run by the SDK, so they do not appear in LangSmith's *Evaluators* tab. Compare experiments side by side after
+changing the prompt or model.
+
+**Adding a case** – append an entry to the eval set with `id`, `expected`, `alert` (fields merged onto the
+defaults in `evaluation.py`) and `reference`; `uv run pytest` checks it is valid and the set stays balanced
+(≥ 6 per team).
 
 ## Status
 
@@ -218,7 +264,7 @@ More: [`docs/runbook.md`](docs/runbook.md) (local operation), [`infra/terraform/
 |---|---|---|
 | 1 | SAP: demo program, job monitor → xMatters, runner, TR release | done (alerts received in xMatters; dedup + retry unit-tested) |
 | 2 | Slack integration (cards, threads, buttons) | done (Socket Mode locally, HTTP mode on Cloud Run) |
-| 3.1–3.2 | Alert pipeline + classification | done (eval: 13/13 alerts correctly classified, target ≥ 90 %) |
+| 3.1–3.2 | Alert pipeline + classification | done; eval 20 cases (2026-12-07): routing 20/20, solution 19–20/20 (target ≥ 90 % / ≥ 80 %), see [Evaluation](#evaluation) |
 | 3.3 | Chat agent in Slack threads | done |
 | 3.4 | Fix agent with test document | done (live fix in DEV: before dump, after finished) |
 | 3.5 | Approval + TR release | done (fix TR released after approval in Slack) |
